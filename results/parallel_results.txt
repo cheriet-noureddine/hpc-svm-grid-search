@@ -1,0 +1,6 @@
+Best Params: C=1.0, gamma=scale
+Accuracy: 0.8601
+Preprocess time (MPI): 0.08 seconds
+Grid search time (MPI): 249.43 seconds
+Total time: 249.51 seconds
+MPI processes: 4

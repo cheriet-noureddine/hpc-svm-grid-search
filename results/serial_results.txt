@@ -1,0 +1,5 @@
+Best Params: C=1.0, gamma=scale
+Accuracy: 0.8601
+Preprocess time (serial): 0.06 seconds
+Grid search time (serial): 671.90 seconds
+Total time: 671.96 seconds

@@ -3,7 +3,7 @@ from sklearn.svm import SVC
 
 class SVM:
     def __init__(self, C=1.0, gamma='scale', kernel='rbf'):
-        self.model = SVC(C=C, gamma=gamma, kernel=kernel)
+        self.model = SVC(C=C, gamma=gamma, kernel=kernel, cache_size=1024)
 
     def train(self, X_train, y_train):
         self.model.fit(X_train, y_train)

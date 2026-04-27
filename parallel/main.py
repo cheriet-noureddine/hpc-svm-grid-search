@@ -1,30 +1,74 @@
-import numpy as np
-import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder
-from grid_search import grid_search_parallel
+"""
+MPI parallel driver. Run from repository root, e.g.:
 
-# Load dataset
-data = pd.read_csv("data/adult.csv", header=None, na_values="?").dropna()
+  mpiexec -n 4 python parallel/main.py
 
-X = data.iloc[:, :-1]
-y = data.iloc[:, -1].apply(lambda x: 1 if x == ">50K" else 0)
+On Windows, if `mpiexec` is not recognized, install MS-MPI and add its Bin folder
+to PATH, or run: .\\scripts\\run-parallel.ps1 -N 4
+"""
 
-# One-hot encode categorical features
-categorical_cols = X.select_dtypes(include=["object"]).columns
-encoder = OneHotEncoder(handle_unknown="ignore")
-X_encoded = encoder.fit_transform(X[categorical_cols]).toarray()
+from __future__ import annotations
 
-X_numeric = X.drop(columns=categorical_cols).to_numpy()
-X_final = pd.DataFrame(
-    data=np.hstack([X_numeric, X_encoded])
-)
+import os
+import subprocess
+import sys
+from pathlib import Path
 
-# Train/test split
-X_train, X_test, y_train, y_test = train_test_split(X_final, y, test_size=0.2, random_state=42)
+PAR = Path(__file__).resolve().parent
+ROOT = PAR.parent
+for p in (str(ROOT), str(PAR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
-# Grid search parallel
-C_values = [0.1, 1, 10]
-gamma_values = ["scale", 0.01, 0.1]
+from mpi_pipeline import main
 
-grid_search_parallel(X_train, y_train, X_test, y_test, C_values, gamma_values)
+
+def _inside_mpi_runtime() -> bool:
+    """Detect if this process was launched by an MPI runtime."""
+    markers = (
+        "PMI_RANK",
+        "PMI_SIZE",
+        "OMPI_COMM_WORLD_RANK",
+        "OMPI_COMM_WORLD_SIZE",
+        "MPI_LOCALRANKID",
+    )
+    return any(os.getenv(k) is not None for k in markers)
+
+
+def _bundled_mpiexec() -> str | None:
+    py_dir = Path(sys.executable).resolve().parent
+    cand = py_dir / "Library" / "bin" / "mpiexec.exe"
+    if cand.exists():
+        return str(cand)
+    return None
+
+
+if __name__ == "__main__":
+    # If launched directly (not already under MPI), auto-spawn MPI ranks when
+    # Intel MPI launcher is available from `impi-rt`.
+    spawned = os.getenv("HPC_MPI_SPAWNED") == "1"
+    if not spawned and not _inside_mpi_runtime():
+        mpiexec = _bundled_mpiexec()
+        if mpiexec:
+            n = os.getenv("HPC_MPI_PROCS", "4")
+            env = os.environ.copy()
+            env["HPC_MPI_SPAWNED"] = "1"
+            cmd = [
+                mpiexec,
+                "-n",
+                n,
+                "-genv",
+                "OMP_NUM_THREADS",
+                "1",
+                "-genv",
+                "OPENBLAS_NUM_THREADS",
+                "1",
+                "-genv",
+                "MKL_NUM_THREADS",
+                "1",
+                sys.executable,
+                str(Path(__file__).resolve()),
+            ]
+            raise SystemExit(subprocess.run(cmd, env=env, check=False).returncode)
+
+    main()
