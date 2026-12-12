@@ -1,4 +1,16 @@
-# HPC SVM Grid Search on Adult Income Dataset
+<p align="center"><img src="docs/banner.svg" alt="hpc-svm-grid-search" width="100%"></p>
+
+# hpc-svm-grid-search
+
+Serial and **MPI** (mpi4py) implementations of an SVM `(C, γ)` grid search on the **Adult Income** dataset. Both share the same stratified split and manual one-hot preprocessing, so their results are statistically comparable.
+
+## Results
+
+![Serial vs parallel](results/plots/serial_vs_parallel.png)
+
+![Data distribution](results/plots/data_distribution.png)
+
+## Details
 
 Serial and MPI Python drivers share the **same stratified train/test split** (`common/split.py`) and the **same manual one-hot preprocessing** (`common/preprocess.py`, no `sklearn.preprocessing`). That keeps results **statistically comparable** between baselines.
 
@@ -73,3 +85,8 @@ Do **not** run `python parallel/main.py` without an MPI launcher unless you inte
   - Reads `results/serial_results.txt` and `results/parallel_results.txt`
   - Saves PNGs to `results/plots/`
   - Run: `python bonus/visualize_results.py`
+
+## Author
+
+**Noureddine Cheriet**, AI master's student and AI mentor/instructor in Algiers.
+[GitHub](https://github.com/cheriet-noureddine) · [LinkedIn](https://www.linkedin.com/in/c-noureddine-184968311/)
